@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Student Photo & Docs Finder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Poppins", system-ui, -apple-system, BlinkMacSystemFont, sans-serif; }
+    body { min-height: 100vh; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at top, #4f46e5, #020617); color: #e5e7eb; padding: 18px;}
+    .card { background: rgba(15,23,42,0.95); border-radius:18px; padding:22px; width:100%; max-width:920px; box-shadow:0 24px 60px rgba(15,23,42,0.7); border:1px solid rgba(148,163,184,0.35); }
+    .header { display:flex; gap:12px; align-items:center; margin-bottom:12px;}
+    .logo-circle { width:48px;height:48px;border-radius:999px;background:linear-gradient(135deg,#6366f1,#22c55e);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:18px;color:white }
+    h1 { font-size:18px; color:#f9fafb; }
+    .subtitle{ font-size:13px;color:#9ca3af; }
+    .grid { display:grid; grid-template-columns: 420px 1fr; gap:18px; }
+    .left { min-width:0; }
+    .right { min-width:0; }
+    .form-group{ margin-top:8px; display:flex; flex-direction:column; gap:10px;}
+    .input-row { display:flex; gap:8px; align-items:center; }
+    input[type="text"] { flex:1; padding:10px 12px; border-radius:10px; border:1px solid #4b5563; background:rgba(15,23,42,0.9); color:#e5e7eb; font-size:13px; outline:none; }
+    input[type="text"]::placeholder { color:#6b7280; }
+    input[type="text"]:focus { border-color:#6366f1; box-shadow:0 0 0 1px rgba(99,102,241,0.25); background: rgba(15,23,42,1); }
+    button { padding:10px 12px; border-radius:10px; border:none; background:linear-gradient(135deg,#6366f1,#22c55e); color:#f9fafb; font-size:13px; font-weight:600; cursor:pointer; display:inline-flex; gap:8px; align-items:center; }
+    .small-btn { padding:8px 10px; font-size:12px; border-radius:8px; }
+    .muted { background: transparent; border:1px solid #4b5563; color:#e5e7eb; }
+    .info-text{ font-size:12px; color:#9ca3af;}
+    .preview-container { margin-top:8px; border-radius:14px; border:1px dashed #4b5563; padding:10px; background:rgba(15,23,42,0.9); min-height:220px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:8px; overflow:hidden; }
+    .placeholder-text{ font-size:12px; color:#6b7280; text-align:center; }
+    img#studentPhoto, .doc-img { max-width:100%; max-height:360px; border-radius:12px; display:none; border:1px solid rgba(148,163,184,0.5); }
+    .status { margin-top:6px; font-size:13px; min-height:18px; text-align:center;}
+    .status.error{ color:#f97373; }
+    .status.success{ color:#22c55e; }
+    .status.info{ color:#9ca3af; }
+    .loader { display:none; margin-top:6px; width:18px;height:18px;border-radius:999px;border:2px solid rgba(148,163,184,0.5);border-top-color:#6366f1; animation:spin .8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .docs-gallery { display:flex; gap:8px; flex-wrap:wrap; align-items:flex-start; }
+    .doc-thumb { width:120px; height:90px; border-radius:8px; overflow:hidden; background:rgba(255,255,255,0.02); display:flex; align-items:center; justify-content:center; border:1px solid rgba(75,85,99,0.35); cursor:pointer; }
+    .doc-thumb img{ max-width:100%; max-height:100%; object-fit:cover; display:block; }
+    .doc-meta { display:flex; gap:8px; align-items:center; font-size:13px; color:#9ca3af; }
+    .doc-actions { display:flex; gap:8px; margin-top:6px; }
+    .download-link { font-size:13px; color:#cfe; text-decoration:none; padding:6px 8px; border-radius:8px; border:1px solid rgba(148,163,184,0.15); background:rgba(255,255,255,0.02); }
+    .footer { margin-top:12px; font-size:11px; color:#6b7280; display:flex; justify-content:space-between; align-items:center; }
+    .tag { padding:4px 10px; border-radius:999px; border:1px solid #4b5563; font-size:10px; text-transform:uppercase; letter-spacing:0.04em; }
+    @media (max-width:880px){ .grid{ grid-template-columns: 1fr; } .left{ order:2 } .right{ order:1 } }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="header">
+      <div class="logo-circle">ID</div>
+      <div>
+        <h1>Student Photo & Documents Finder</h1>
+        <p class="subtitle">Enter roll number to load student photo and documents (SSC, Inter, Aadhar, Bonafides).</p>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="left">
+        <div class="form-group">
+          <label for="rollInput" style="font-size:13px;color:#d1d5db">Roll Number</label>
+          <div class="input-row">
+            <input type="text" id="rollInput" placeholder="2X951AXXXX" autocomplete="off" />
+            <button id="fetchBtn"><span class="button-icon">🔍</span><span>Fetch Photo</span></button>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:6px; flex-wrap:wrap;">
+            <button id="sscBtn" class="small-btn">SSC Memo</button>
+            <button id="sscBonaBtn" class="small-btn">SSC Bonafide</button>
+            <button id="interBtn" class="small-btn">Inter Memo</button>
+            <button id="interBonaBtn" class="small-btn">Inter Bonafide</button>
+            <button id="aadharBtn" class="small-btn">Aadhar Card</button>
+            <button id="allDocsBtn" class="small-btn muted">Fetch All Docs</button>
+          </div>
+
+          <p class="info-text">
+            <!-- Photo URL pattern:<br> -->
+            <code style="font-size:11px;color:#9ca3af"></code>
+            <!-- <code style="font-size:11px;color:#9ca3af">https://iare-data.s3.ap-south-1.amazonaws.com/uploads/STUDENTS/&lt;ROLL&gt;/&lt;ROLL&gt;.jpg</code> -->
+            <!-- <br>
+            Docs pattern:<br> -->
+            <code style="font-size:11px;color:#9ca3af"></code>
+            <!-- <code style="font-size:11px;color:#9ca3af">.../STUDENTS/&lt;ROLL&gt;/DOCS/&lt;ROLL&gt;_SSC.jpg (or _INTER / _Aadhar / _SSC_BONAFIDE / _INTER_BONAFIDE)</code> -->
+          </p>
+        </div>
+
+        <div class="preview-container" id="preview">
+          <img id="studentPhoto" alt="Student photo" />
+          <img id="docPreview" class="doc-img" alt="Document preview" />
+          <div class="placeholder-text" id="placeholder">Enter a roll number and click <strong>Fetch Photo</strong> or one of the document buttons to view images.</div>
+          <div class="loader" id="loader"></div>
+          <div class="status info" id="statusMsg"></div>
+          <div class="doc-actions" id="docActions" style="display:none">
+            <a id="downloadLink" class="download-link" target="_blank" rel="noopener">Download</a>
+            <a id="openInTab" class="download-link" target="_blank" rel="noopener">Open in new tab</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div style="background:rgba(2,6,23,0.6); border-radius:12px; padding:12px; border:1px solid rgba(75,85,99,0.25)">
+          <strong style="color:#f9fafb">Docs Gallery</strong>
+          <p class="info-text" style="margin-top:6px">Photos for any found documents will appear here when you click "Fetch All Docs". Click a thumbnail to preview larger.</p>
+          <div class="docs-gallery" id="docsGallery" style="margin-top:10px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <span>Made for quick student lookup</span>
+      <span class="tag">Client-side Only</span>
+    </div>
+  </div>
+
+  <script>
+    const BASE_URL = "https://iare-data.s3.ap-south-1.amazonaws.com/uploads/STUDENTS/";
+    const rollInput = document.getElementById("rollInput");
+    const fetchBtn = document.getElementById("fetchBtn");
+    const sscBtn = document.getElementById("sscBtn");
+    const sscBonaBtn = document.getElementById("sscBonaBtn");
+    const interBtn = document.getElementById("interBtn");
+    const interBonaBtn = document.getElementById("interBonaBtn");
+    const aadharBtn = document.getElementById("aadharBtn");
+    const allDocsBtn = document.getElementById("allDocsBtn");
+
+    const img = document.getElementById("studentPhoto");
+    const docPreview = document.getElementById("docPreview");
+    const loader = document.getElementById("loader");
+    const statusMsg = document.getElementById("statusMsg");
+    const placeholder = document.getElementById("placeholder");
+    const docActions = document.getElementById("docActions");
+    const downloadLink = document.getElementById("downloadLink");
+    const openInTab = document.getElementById("openInTab");
+    const docsGallery = document.getElementById("docsGallery");
+
+    function setStatus(message, type = "info") {
+      statusMsg.textContent = message || "";
+      statusMsg.className = "status " + type;
+    }
+
+    function showLoader(show) {
+      loader.style.display = show ? "block" : "none";
+    }
+
+    function buildImageUrl(roll) {
+      const r = roll.trim().toUpperCase();
+      return BASE_URL + r + "/" + r + ".jpg";
+    }
+
+    // Document keys mapping (includes bonafides)
+    const DOC_KEYS = {
+      ssc: "_SSC.jpg",
+      ssc_bonafide: "_SSC_BONAFIDE.jpg",
+      inter: "_INTER.jpg",
+      inter_bonafide: "_INTER_BONAFIDE.jpg",
+      aadhar: "_Aadhar.jpg"
+    };
+
+    function buildDocUrl(roll, keySuffix) {
+      const r = roll.trim().toUpperCase();
+      return BASE_URL + r + "/DOCS/" + r + keySuffix;
+    }
+
+    // Generic load image helper (returns Promise that resolves true if loaded)
+    function loadImageToElement(url, element) {
+      return new Promise((resolve) => {
+        element.style.display = "none";
+        element.src = url + "?t=" + Date.now();
+        element.onload = () => { element.style.display = "block"; resolve(true); };
+        element.onerror = () => { element.style.display = "none"; resolve(false); };
+      });
+    }
+
+    async function fetchPhoto() {
+      const roll = rollInput.value.trim();
+      if (!roll) {
+        setStatus("Please enter a roll number.", "error");
+        placeholder.style.display = "block";
+        img.style.display = "none";
+        return;
+      }
+      setStatus("Fetching photo for " + roll.toUpperCase() + "...", "info");
+      showLoader(true);
+      placeholder.style.display = "none";
+      docPreview.style.display = "none";
+      img.style.display = "none";
+
+      const url = buildImageUrl(roll);
+      const ok = await loadImageToElement(url, img);
+      showLoader(false);
+      if (ok) {
+        setStatus("Photo loaded for roll " + roll.toUpperCase() + ".", "success");
+        docActions.style.display = "none";
+      } else {
+        setStatus("No photo found for roll " + roll.toUpperCase() + ".", "error");
+        placeholder.style.display = "block";
+      }
+    }
+
+    async function fetchDocType(typeKey) {
+      const roll = rollInput.value.trim();
+      if (!roll) {
+        setStatus("Please enter a roll number.", "error");
+        return;
+      }
+      const suffix = DOC_KEYS[typeKey];
+      if (!suffix) {
+        setStatus("Unknown document type: " + typeKey, "error");
+        return;
+      }
+
+      const url = buildDocUrl(roll, suffix);
+      setStatus("Fetching " + typeKey.replace(/_/g, ' ').toUpperCase() + " for " + roll.toUpperCase() + "...", "info");
+      showLoader(true);
+      placeholder.style.display = "none";
+      img.style.display = "none";
+      docPreview.style.display = "none";
+
+      const ok = await loadImageToElement(url, docPreview);
+      showLoader(false);
+
+      if (ok) {
+        setStatus(typeKey.replace(/_/g, ' ').toUpperCase() + " loaded.", "success");
+        docActions.style.display = "flex";
+        downloadLink.href = url;
+        // Make a friendly default filename for download
+        downloadLink.download = roll.toUpperCase() + suffix;
+        openInTab.href = url;
+      } else {
+        setStatus("No " + typeKey.replace(/_/g, ' ').toUpperCase() + " found for " + roll.toUpperCase() + ".", "error");
+        placeholder.style.display = "block";
+        docActions.style.display = "none";
+      }
+    }
+
+    // Fetch all docs and populate gallery
+    async function fetchAllDocs() {
+      const roll = rollInput.value.trim();
+      if (!roll) {
+        setStatus("Please enter a roll number.", "error");
+        return;
+      }
+
+      setStatus("Checking documents for " + roll.toUpperCase() + "...", "info");
+      showLoader(true);
+      docsGallery.innerHTML = "";
+      placeholder.style.display = "none";
+      img.style.display = "none";
+      docPreview.style.display = "none";
+      docActions.style.display = "none";
+
+      const keys = Object.keys(DOC_KEYS);
+      const found = [];
+
+      for (const key of keys) {
+        const url = buildDocUrl(roll, DOC_KEYS[key]);
+        // test existence
+        const exists = await new Promise((resolve) => {
+          const testImg = new Image();
+          testImg.src = url + "?t=" + Date.now();
+          testImg.onload = () => resolve(true);
+          testImg.onerror = () => resolve(false);
+        });
+        if (exists) {
+          found.push({ key, url });
+        }
+      }
+
+      showLoader(false);
+      if (found.length === 0) {
+        setStatus("No documents found for " + roll.toUpperCase() + ".", "error");
+        placeholder.style.display = "block";
+        return;
+      }
+
+      setStatus("Found " + found.length + " document(s). Click a thumbnail to preview.", "success");
+
+      // build thumbnails
+      found.forEach(item => {
+        const thumb = document.createElement("div");
+        thumb.className = "doc-thumb";
+        thumb.title = item.key.replace(/_/g, ' ').toUpperCase();
+        const imgEl = document.createElement("img");
+        imgEl.src = item.url + "?t=" + Date.now();
+        imgEl.alt = item.key;
+        thumb.appendChild(imgEl);
+        thumb.addEventListener("click", () => {
+          // show clicked doc in preview
+          docPreview.src = item.url + "?t=" + Date.now();
+          docPreview.onload = () => {
+            docPreview.style.display = "block";
+            img.style.display = "none";
+            downloadLink.href = item.url;
+            downloadLink.download = roll.toUpperCase() + DOC_KEYS[item.key];
+            openInTab.href = item.url;
+            docActions.style.display = "flex";
+            setStatus(item.key.replace(/_/g, ' ').toUpperCase() + " previewed.", "success");
+          };
+          docPreview.onerror = () => {
+            setStatus("Failed to load preview.", "error");
+          };
+        });
+        docsGallery.appendChild(thumb);
+      });
+    }
+
+    // Event listeners
+    fetchBtn.addEventListener("click", fetchPhoto);
+    sscBtn.addEventListener("click", () => fetchDocType("ssc"));
+    sscBonaBtn.addEventListener("click", () => fetchDocType("ssc_bonafide"));
+    interBtn.addEventListener("click", () => fetchDocType("inter"));
+    interBonaBtn.addEventListener("click", () => fetchDocType("inter_bonafide"));
+    aadharBtn.addEventListener("click", () => fetchDocType("aadhar"));
+    allDocsBtn.addEventListener("click", fetchAllDocs);
+
+    downloadLink.addEventListener("click", () => {
+      // default behavior (download) is OK
+    });
+
+    openInTab.addEventListener("click", (e) => {
+      // target="_blank" already set
+    });
+
+    rollInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") fetchPhoto();
+    });
+
+    // pre-fill example
+    rollInput.value = "2X951AXXXX";
+    setStatus("Ready. Try Photo / SSC / SSC Bonafide / Inter / Inter Bonafide / Aadhar / Fetch All Docs.", "info");
+  </script>
+</body>
+</html>
